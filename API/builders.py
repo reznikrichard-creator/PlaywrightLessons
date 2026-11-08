@@ -18,7 +18,3 @@ def make_booking(**overides):
     booking.update(overides)
     return booking
 
-# make_booking()
-# make_booking(
-#     first="Liquids"
-#     )

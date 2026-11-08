@@ -19,7 +19,6 @@ test-results/
 report.html
 assets/
 
-
 # Local config
 .env
 

@@ -35,21 +35,44 @@ def test_login_successful(login_page: LoginPage, username):
 
 
 @pytest.mark.parametrize(
-    "username, error",
+    "username, password, error",
     [
         (
             "locked_out_user",
+            "secret_sauce",
             "Epic sadface: Sorry, this user has been locked out.",
         ),
         (
-            "not_a_user",
+            "standard_user",
+            "wrong_password",
             "Epic sadface: Username and password do not match any user in this service",
+        ),
+        (
+            "not_a_user",
+            "secret_sauce",
+            "Epic sadface: Username and password do not match any user in this service",
+        ),
+        (
+            "",
+            "secret_sauce",
+            "Epic sadface: Username is required",
+        ),
+        (
+            "standard_user",
+            "",
+            "Epic sadface: Password is required",
+        ),
+        (
+            "",
+            "",
+            "Epic sadface: Username is required",
         ),
     ],
 )
-def test_login_fails(login_page: LoginPage, username, error):
-    login_page.login_user(username, "secret_sauce")
+def test_login_fails(login_page: LoginPage, username, password, error):
+    login_page.login_user(username, password)
 
-    actual_error = login_page.get_error_message().text_content()
+    error_message = login_page.get_error_message()
+    error_message.wait_for(state="visible")
 
-    assert error in actual_error
+    assert error_message.text_content() == error

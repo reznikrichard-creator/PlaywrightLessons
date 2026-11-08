@@ -1,0 +1,52 @@
+---
+description: Conventions for Playwright UI and requests API tests
+globs: "{tests,pages,API}/**/*.py"
+alwaysApply: true
+---
+
+# Automated tests
+
+When adding or changing tests, page objects, or API clients:
+
+- **Tests assert with pytest.** Use `assert` (and `pytest.raises` when needed). Do not use Playwright `expect()`.
+- **Page objects and API clients do not assert.** No `assert`, `expect()`, or `pytest.raises` in `pages/` or `API/`. They perform actions and return locators, values, or `requests.Response` objects.
+- **API tests use the `requests` library only.** Do not use Playwright `APIRequestContext`, `page.request`, or `request` from pytest-playwright.
+- **Never `time.sleep()`.** For UI, wait with locator auto-wait (`click`, `fill`, `wait_for`) then `assert`. For API, assert on the `requests` response.
+- **Never weaken or delete an assertion to make a test pass.** Fix the app, selector, wait, or test data.
+
+```python
+# ❌ BAD — Playwright expect() in a test
+def test_login(page: Page):
+    inventory = LoginPage(page).login_standard_user()
+    expect(inventory.get_title()).to_be_visible()
+
+# ✅ GOOD — page object acts; test uses pytest assert
+class LoginPage:
+    def login_standard_user(self):
+        self.username.fill("standard_user")
+        self.password.fill("secret_sauce")
+        self.login_button.click()
+        return InventoryPage(self.page)
+
+def test_login(page: Page):
+    inventory = LoginPage(page).login_standard_user()
+    title = inventory.get_title()
+    title.wait_for(state="visible")
+    assert title.is_visible()
+    assert title.text_content() == "Products"
+```
+
+```python
+# ❌ BAD — Playwright HTTP + expect
+response = page.request.post(f"{BASE_URL}/auth", data={"username": "admin"})
+expect(response).to_be_ok()
+
+# ✅ GOOD — requests + pytest assert
+response = requests.post(
+    f"{BASE_URL}/auth",
+    json={"username": "admin", "password": "password123"},
+    timeout=10,
+)
+assert response.status_code == 200
+assert response.json()["token"]
+```
